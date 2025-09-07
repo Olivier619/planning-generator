@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Planning - Version Améliorée</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="header-title">Générateur de Planning</h1>
+                <div class="header-actions">
+                    <button class="btn btn--outline btn--sm" id="themeToggle">
+                        <span class="theme-icon">🌙</span>
+                    </button>
+                    <button class="btn btn--secondary btn--sm" id="saveState">
+                        <span class="save-icon">💾</span>
+                        <span class="save-text">Sauvegardé</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main">
+        <div class="container">
+            <!-- Stepper Navigation -->
+            <div class="stepper">
+                <div class="stepper-step active" data-step="1">
+                    <div class="stepper-number">1</div>
+                    <div class="stepper-label">Configuration</div>
+                </div>
+                <div class="stepper-step" data-step="2">
+                    <div class="stepper-number">2</div>
+                    <div class="stepper-label">Contraintes</div>
+                </div>
+                <div class="stepper-step" data-step="3">
+                    <div class="stepper-number">3</div>
+                    <div class="stepper-label">Absences</div>
+                </div>
+                <div class="stepper-step" data-step="4">
+                    <div class="stepper-number">4</div>
+                    <div class="stepper-label">Génération</div>
+                </div>
+                <div class="stepper-step" data-step="5">
+                    <div class="stepper-number">5</div>
+                    <div class="stepper-label">Résultats</div>
+                </div>
+            </div>
+
+            <!-- Step Content -->
+            <div class="step-content">
+                <!-- Step 1: Configuration -->
+                <section class="step-section active" data-step="1">
+                    <div class="step-header">
+                        <h2>Configuration de base</h2>
+                        <p class="step-description">Définissez les paramètres principaux et les noms des participants</p>
+                    </div>
+                    
+                    <div class="config-grid">
+                        <div class="config-main">
+                            <div class="config-card">
+                                <h3>Paramètres généraux</h3>
+                                <div class="form-group">
+                                    <label class="form-label" for="participants">Nombre de participants</label>
+                                    <input type="number" id="participants" class="form-control" min="3" max="12" value="6">
+                                    <small class="form-help">Entre 3 et 12 participants</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="weeks">Nombre de semaines</label>
+                                    <input type="number" id="weeks" class="form-control" min="4" max="52" value="26">
+                                    <small class="form-help">Entre 4 et 52 semaines</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="participantsPerWeek">Participants par semaine</label>
+                                    <input type="number" id="participantsPerWeek" class="form-control" min="2" max="8" value="4">
+                                    <small class="form-help">Entre 2 et 8 participants par semaine</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label" for="startDate">Date de début</label>
+                                    <input type="date" id="startDate" class="form-control" value="2024-01-04">
+                                </div>
+                            </div>
+
+                            <!-- Nouvelle section : Noms des participants -->
+                            <div class="config-card">
+                                <div class="participant-names-header">
+                                    <h3>👥 Noms des participants</h3>
+                                    <div class="save-indicator hidden" id="namesSaveIndicator">
+                                        <span class="save-icon-small">✓</span>
+                                        <span class="save-text-small">Sauvegardé automatiquement</span>
+                                    </div>
+                                </div>
+                                <div class="names-grid" id="participantNamesGrid">
+                                    <!-- Champs générés dynamiquement -->
+                                </div>
+                                <div class="names-actions">
+                                    <button type="button" class="btn btn--outline btn--sm" id="resetNamesBtn">
+                                        Réinitialiser les noms
+                                    </button>
+                                    <button type="button" class="btn btn--outline btn--sm" id="importNamesBtn">
+                                        Importer des noms
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-sidebar">
+                            <div class="config-card">
+                                <h3>Templates prédéfinis</h3>
+                                <div class="preset-list">
+                                    <div class="preset-item" data-preset="small">
+                                        <div class="preset-info">
+                                            <h4>Équipe restreinte</h4>
+                                            <p>4 participants • 12 semaines • 2/semaine</p>
+                                        </div>
+                                        <button class="btn btn--outline btn--sm">Utiliser</button>
+                                    </div>
+                                    <div class="preset-item" data-preset="medium">
+                                        <div class="preset-info">
+                                            <h4>Projet court terme</h4>
+                                            <p>6 participants • 8 semaines • 3/semaine</p>
+                                        </div>
+                                        <button class="btn btn--outline btn--sm">Utiliser</button>
+                                    </div>
+                                    <div class="preset-item" data-preset="large">
+                                        <div class="preset-info">
+                                            <h4>Planning annuel</h4>
+                                            <p>8 participants • 52 semaines • 4/semaine</p>
+                                        </div>
+                                        <button class="btn btn--outline btn--sm">Utiliser</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 2: Contraintes -->
+                <section class="step-section" data-step="2">
+                    <div class="step-header">
+                        <h2>Contraintes métier</h2>
+                        <p class="step-description">Configurez les règles de génération du planning</p>
+                    </div>
+                    
+                    <div class="constraints-grid">
+                        <div class="config-card">
+                            <h3>Semaines consécutives</h3>
+                            <div class="form-group">
+                                <label class="form-label" for="maxConsecutive">Maximum de semaines consécutives</label>
+                                <input type="number" id="maxConsecutive" class="form-control" min="1" max="4" value="2">
+                                <small class="form-help">Limite les semaines de suite pour un même participant</small>
+                            </div>
+                        </div>
+
+                        <div class="config-card">
+                            <h3>Co-présence</h3>
+                            <div class="copresence-config">
+                                <p class="form-help">Limitez le nombre de fois où deux participants peuvent être ensemble</p>
+                                <div class="copresence-pairs" id="copresencePairs">
+                                    <!-- Généré dynamiquement -->
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="config-card">
+                            <h3>🎲 Algorithme de génération</h3>
+                            <div class="randomization-config">
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <input type="checkbox" id="trueRandomization" checked>
+                                        Sélection vraiment aléatoire
+                                    </label>
+                                    <small class="form-help">Tirage au sort des participants disponibles à chaque semaine</small>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">
+                                        <input type="checkbox" id="autoBalance" checked>
+                                        Équilibrage automatique des participations
+                                    </label>
+                                    <small class="form-help">Assure une répartition équitable des participations</small>
+                                </div>
+                                <div class="randomization-info">
+                                    <div class="info-item">
+                                        <span class="info-icon">✓</span>
+                                        <span>Tirage au sort respectant les contraintes</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-icon">✓</span>
+                                        <span>Distribution équitable garantie</span>
+                                    </div>
+                                    <div class="info-item">
+                                        <span class="info-icon">✓</span>
+                                        <span>Résultats différents à chaque génération</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 3: Absences -->
+                <section class="step-section" data-step="3">
+                    <div class="step-header">
+                        <h2>Gestion des absences</h2>
+                        <p class="step-description">Définissez les périodes d'indisponibilité</p>
+                    </div>
+                    
+                    <div class="absences-container">
+                        <div class="participants-tabs" id="participantsTabs">
+                            <!-- Généré dynamiquement -->
+                        </div>
+                        <div class="absence-calendar" id="absenceCalendar">
+                            <!-- Généré dynamiquement -->
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 4: Génération -->
+                <section class="step-section" data-step="4">
+                    <div class="step-header">
+                        <h2>Génération du planning</h2>
+                        <p class="step-description">Lancez la génération avec l'algorithme intelligent</p>
+                    </div>
+                    
+                    <div class="generation-container">
+                        <div class="generation-card">
+                            <div class="generation-status" id="generationStatus">
+                                <div class="status-icon">🎲</div>
+                                <h3>Prêt à générer</h3>
+                                <p>L'algorithme aléatoire va optimiser votre planning en respectant toutes les contraintes</p>
+                                <div class="generation-summary" id="generationSummary">
+                                    <!-- Résumé des paramètres -->
+                                </div>
+                            </div>
+                            
+                            <div class="generation-progress hidden" id="generationProgress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="progressFill"></div>
+                                </div>
+                                <div class="progress-info">
+                                    <span id="progressText">Initialisation...</span>
+                                    <span id="progressPercent">0%</span>
+                                </div>
+                            </div>
+                            
+                            <div class="generation-actions">
+                                <button class="btn btn--primary btn--lg" id="generateBtn">
+                                    <span class="btn-icon">🚀</span>
+                                    Générer le planning
+                                </button>
+                                <button class="btn btn--outline btn--lg hidden" id="cancelBtn">Annuler</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 5: Résultats -->
+                <section class="step-section" data-step="5">
+                    <div class="step-header">
+                        <h2>Planning généré</h2>
+                        <p class="step-description">Votre planning optimisé avec statistiques détaillées</p>
+                    </div>
+                    
+                    <div class="results-container">
+                        <div class="results-toolbar">
+                            <div class="toolbar-actions">
+                                <button class="btn btn--outline btn--sm" id="editPlanningBtn">Modifier</button>
+                                <button class="btn btn--outline btn--sm" id="regenerateBtn">Régénérer</button>
+                            </div>
+                            <div class="export-actions">
+                                <select class="form-control export-select" id="exportFormat">
+                                    <option value="csv">CSV</option>
+                                    <option value="xlsx">Excel</option>
+                                    <option value="png">PNG</option>
+                                    <option value="pdf">PDF</option>
+                                </select>
+                                <button class="btn btn--primary btn--sm" id="exportBtn">Exporter</button>
+                            </div>
+                        </div>
+                        
+                        <div class="export-buttons">
+                            <button class="btn btn--primary" id="exportCsvBtn">📄 Export CSV</button>
+                            <button class="btn btn--primary" id="exportExcelBtn">📊 Export Excel</button>
+                            <button class="btn btn--primary" id="exportPngBtn">🖼️ Export PNG</button>
+                            <button class="btn btn--primary" id="exportExcelMatrixBtn">📊 Export Excel (Matrice)</button>
+                            <button class="btn btn--primary" id="exportPngMatrixBtn">🖼️ Export PNG (Matrice)</button>
+                        </div>
+                        
+                        <div class="results-grid">
+                            <div class="planning-display" id="planningDisplay">
+                                <!-- Planning généré -->
+                            </div>
+                            <div class="statistics-panel" id="statisticsPanel">
+                                <!-- Statistiques -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Navigation -->
+            <div class="step-navigation">
+                <button class="btn btn--outline" id="prevBtn" disabled>Précédent</button>
+                <button class="btn btn--primary" id="nextBtn">Suivant</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay hidden" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>Génération en cours...</p>
+    </div>
+
+    <!-- Modal pour import des noms -->
+    <div class="modal hidden" id="importNamesModal">
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Importer des noms</h3>
+                <button class="modal-close" id="closeImportModal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Collez les noms des participants (un par ligne) :</p>
+                <textarea class="form-control" id="importNamesTextarea" rows="8" placeholder="Alice Martin&#10;Bob Dupont&#10;Claire Durand&#10;..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" id="cancelImportBtn">Annuler</button>
+                <button class="btn btn--primary" id="confirmImportBtn">Importer</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
